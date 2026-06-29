@@ -1,7 +1,8 @@
-# Rspack SWC Emotion + React Compiler Repro
+# SWC Emotion + React Compiler Repro
 
-Minimal reproduction for `@swc/plugin-emotion` failing under Rspack's
-`builtin:swc-loader` when SWC's Rust React Compiler is enabled.
+Minimal reproduction for `@swc/plugin-emotion` failing when SWC's Rust React
+Compiler is enabled. The same source fails through direct `@swc/core` and
+through Rspack's `builtin:swc-loader`.
 
 The source is intentionally tiny:
 
@@ -19,17 +20,19 @@ export function PercentInput() {
 }
 ```
 
-The Rspack config uses:
+The SWC config uses:
 
+- `@swc/core@1.15.43`
 - `@rspack/core@2.1.1`
 - `@swc/plugin-emotion@14.14.0`
-- `builtin:swc-loader`
 - React automatic runtime with `importSource: '@emotion/react'`
 - `jsc.transform.reactCompiler: true`
 
-Sentry production config has been stripped to the parts required to reproduce.
-The repro does not need polyfill injection, Rspack source maps, loader excludes,
-or `swc-plugin-component-annotate`.
+The Rspack config uses the same SWC options through `builtin:swc-loader`.
+
+Sentry production config has been stripped to the parts required to reproduce:
+one Emotion `css` tagged template prop, the Emotion SWC plugin, and React
+Compiler.
 
 The Emotion plugin options are written explicitly with their documented default
 values:
@@ -43,6 +46,22 @@ values:
 ```
 
 ## Run
+
+Direct SWC repro:
+
+```sh
+node --run swc
+```
+
+Expected result:
+
+```txt
+cannot add pure comment to zero position
+...
+failed to invoke `@swc/plugin-emotion` as js transform plugin
+```
+
+Rspack repro:
 
 ```sh
 node --run build
@@ -61,6 +80,13 @@ The `swc_core` version of the current `rspack_core` is 71.0.1.
 ## Controls
 
 The failure requires both pieces:
+
+Direct SWC controls:
+
+- `node --run swc:no-react-compiler` builds successfully
+- `node --run swc:no-emotion-plugin` builds successfully
+
+Rspack controls:
 
 - `node --run build:no-react-compiler` builds successfully
 - `node --run build:no-emotion-plugin` builds successfully

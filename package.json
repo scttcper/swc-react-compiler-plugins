@@ -5,7 +5,10 @@
   "scripts": {
     "build": "rspack --mode production --config ./rspack.config.mjs",
     "build:no-emotion-plugin": "NO_EMOTION_PLUGIN=1 rspack --mode production --config ./rspack.config.mjs",
-    "build:no-react-compiler": "NO_REACT_COMPILER=1 rspack --mode production --config ./rspack.config.mjs"
+    "build:no-react-compiler": "NO_REACT_COMPILER=1 rspack --mode production --config ./rspack.config.mjs",
+    "swc": "node ./transform.mjs",
+    "swc:no-emotion-plugin": "NO_EMOTION_PLUGIN=1 node ./transform.mjs",
+    "swc:no-react-compiler": "NO_REACT_COMPILER=1 node ./transform.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -14,6 +17,7 @@
   },
   "devDependencies": {
     "@rspack/cli": "2.1.1",
-    "@rspack/core": "2.1.1"
+    "@rspack/core": "2.1.1",
+    "@swc/core": "1.15.43"
   }
 }
