@@ -1,20 +1,44 @@
-# Sentry SWC + Emotion + Component Annotate + Rust React Compiler Repro
+# Rspack SWC Emotion + React Compiler Repro
 
-This is a focused SWC transform repro for the Sentry rspack setup:
+Minimal reproduction for `@swc/plugin-emotion` failing under Rspack's
+`builtin:swc-loader` when SWC's Rust React Compiler is enabled.
 
+The source is intentionally tiny:
+
+```tsx
+import {css} from '@emotion/react';
+
+export function PercentInput() {
+  return (
+    <div
+      css={css`
+        width: 120px;
+      `}
+    />
+  );
+}
+```
+
+The Rspack config uses:
+
+- `@rspack/core@2.1.1`
+- `@swc/plugin-emotion@14.14.0`
+- `builtin:swc-loader`
 - React automatic runtime with `importSource: '@emotion/react'`
-- `@swc/plugin-emotion`
-- `swc-plugin-component-annotate`
-- attempted SWC-native Rust React Compiler via `jsc.transform.reactCompiler`
+- `jsc.transform.reactCompiler: true`
 
-The script runs one compile: Sentry-style SWC config with both wasm plugins and
-React Compiler explicitly enabled for React 19:
+Sentry production config has been stripped to the parts required to reproduce.
+The repro does not need polyfill injection, Rspack source maps, loader excludes,
+or `swc-plugin-component-annotate`.
+
+The Emotion plugin options are written explicitly with their documented default
+values:
 
 ```js
-reactCompiler: {
-  compilationMode: 'all',
-  panicThreshold: 'all_errors',
-  target: '19',
+{
+  sourceMap: true,
+  autoLabel: 'dev-only',
+  labelFormat: '[local]',
 }
 ```
 
@@ -24,33 +48,23 @@ reactCompiler: {
 node --run build
 ```
 
-To reinstall the pinned nightly dependencies:
-
-```sh
-proto run pnpm install
-node --run build
-```
-
-## Current Result
-
-SWC PR swc-project/swc#11917 shows the Rust React Compiler option under
-`jsc.transform.reactCompiler`, not `jsc.experimental.reactCompiler`. An empty
-object enables the compiler with defaults, but this repro uses explicit options
-so it is clear the compiler is fully on.
-
-Observed with the correct option:
-
-- Local nightly install: `@swc/core 1.15.43-nightly-20260622.1`,
-  `@swc/plugin-emotion 14.14.0` fails when React Compiler is fully enabled:
+Expected result:
 
 ```txt
-[ReactCompiler] (BuildHIR::lowerExpression) Handle tagged template with interpolations
+failed to invoke `@swc/plugin-emotion` as js transform plugin
+...
+wasm trap: wasm `unreachable` instruction executed
+...
+The `swc_core` version of the current `rspack_core` is 71.0.1.
 ```
 
-That points at the Emotion styled template interpolations in `src/App.tsx`.
-- Sentry modules: `@swc/core 1.15.33`, `@swc/plugin-emotion 14.9.0` does not
-  include this option yet and fails config deserialization with:
+## Controls
 
-```txt
-unknown field `reactCompiler`, expected one of `react`, `constModules`, ...
-```
+The failure requires both pieces:
+
+- `node --run build:no-react-compiler` builds successfully
+- `node --run build:no-emotion-plugin` builds successfully
+
+This matches the Sentry production failure seen in files with Emotion `css`
+tagged template props, such as
+`static/app/views/settings/dynamicSampling/percentInput.tsx`.
